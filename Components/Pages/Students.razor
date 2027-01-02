@@ -1,0 +1,100 @@
+@page "/students"
+
+<MudText Typo="Typo.h4">Students</MudText>
+
+<MudPaper Class="pa-4 my-3">
+    <MudText Typo="Typo.h6">@(editing is null ? "Add student" : "Edit student")</MudText>
+    <MudTextField @bind-Value="number" Label="Student ID" />
+    <MudTextField @bind-Value="name" Label="Full name" />
+    <MudTextField @bind-Value="email" Label="Email" />
+    <MudSelect T="string" @bind-Value="programme" Label="Programme">
+        <MudSelectItem T="string" Value="@("BSc Computing")">BSc Computing</MudSelectItem>
+        <MudSelectItem T="string" Value="@("BBA")">BBA</MudSelectItem>
+    </MudSelect>
+    <MudSelect T="string" @bind-Value="semester" Label="Semester">
+        <MudSelectItem T="string" Value="@("Semester 1")">Semester 1</MudSelectItem>
+        <MudSelectItem T="string" Value="@("Semester 2")">Semester 2</MudSelectItem>
+    </MudSelect>
+    <MudSelect T="string" @bind-Value="className" Label="Class">
+        <MudSelectItem T="string" Value="@("A")">A</MudSelectItem>
+        <MudSelectItem T="string" Value="@("B")">B</MudSelectItem>
+    </MudSelect>
+    <MudText Color="Color.Error">@error</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Save">Save</MudButton>
+    <MudButton OnClick="Clear">Cancel</MudButton>
+</MudPaper>
+
+<MudTextField @bind-Value="search" Label="Search by name, ID or programme" Immediate="true" />
+
+<MudSimpleTable>
+    <thead>
+        <tr><th>ID</th><th>Name</th><th>Programme</th><th>Semester</th><th>Class</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var s in Filtered)
+        {
+            <tr>
+                <td>@s.Number</td><td>@s.Name</td><td>@s.Programme</td><td>@s.Semester</td><td>@s.Class</td>
+                <td>@(s.Active ? "Active" : "Inactive")</td>
+                <td>
+                    <MudButton OnClick="() => Edit(s)">Edit</MudButton>
+                    <MudButton OnClick="() => s.Active = !s.Active">@(s.Active ? "Deactivate" : "Activate")</MudButton>
+                    <MudButton Color="Color.Error" OnClick="() => Delete(s)">@(pending == s ? "Confirm delete" : "Delete")</MudButton>
+                </td>
+            </tr>
+        }
+    </tbody>
+</MudSimpleTable>
+
+@code {
+    class Student
+    {
+        public string Number = "", Name = "", Email = "", Programme = "", Semester = "", Class = "";
+        public bool Active = true;
+    }
+
+    List<Student> students = new();
+    Student? editing, pending;
+    string number = "", name = "", email = "", programme = "", semester = "", className = "", search = "", error = "";
+
+    IEnumerable<Student> Filtered => students.Where(s =>
+        $"{s.Number} {s.Name} {s.Programme}".Contains(search ?? "", StringComparison.OrdinalIgnoreCase));
+
+    void Save()
+    {
+        if (new[] { number, name, email, programme, semester, className }.Any(string.IsNullOrWhiteSpace))
+            error = "All fields are required.";
+        else if (!email.Contains('@'))
+            error = "Enter a valid email address.";
+        else if (students.Any(s => s != editing && s.Number.Equals(number, StringComparison.OrdinalIgnoreCase)))
+            error = "Student ID already exists.";
+        else
+        {
+            var s = editing ?? new Student();
+            (s.Number, s.Name, s.Email, s.Programme, s.Semester, s.Class) = (number, name, email, programme, semester, className);
+            if (editing is null) students.Add(s);
+            Clear();
+        }
+    }
+
+    void Edit(Student s)
+    {
+        editing = s;
+        (number, name, email, programme, semester, className) = (s.Number, s.Name, s.Email, s.Programme, s.Semester, s.Class);
+        error = "";
+    }
+
+    void Delete(Student s)
+    {
+        if (pending != s) { pending = s; return; }
+        students.Remove(s);
+        if (editing == s) Clear();
+        pending = null;
+    }
+
+    void Clear()
+    {
+        editing = null;
+        number = name = email = programme = semester = className = error = "";
+    }
+}

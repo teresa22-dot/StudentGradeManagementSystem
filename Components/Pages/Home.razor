@@ -1,5 +1,28 @@
-﻿@page "/"
+@page "/"
+@layout StudentGradeManagementSystem.Components.Layout.EmptyLayout
+@inject NavigationManager Nav
 
-<h1>Hello, world!</h1>
+<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="mt-16">
+    <MudPaper Class="pa-6" Elevation="3">
+        <MudText Typo="Typo.h5" Align="Align.Center">Student Grade Management System</MudText>
+        <MudTextField @bind-Value="username" Label="Username" />
+        <MudTextField @bind-Value="pin" Label="Password / PIN" InputType="InputType.Password" />
+        <MudText Color="Color.Error">@error</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4" OnClick="SignIn">Sign In</MudButton>
+    </MudPaper>
+</MudContainer>
 
-Welcome to your new app.
+@code {
+    string username = "", pin = "", error = "";
+
+    // Demo check for the Milestone 1 UI only. Real hashed login comes later.
+    void SignIn()
+    {
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(pin))
+            error = "Enter your username and password or PIN.";
+        else if (username == "teacher" && pin == "1234")
+            Nav.NavigateTo("/students");
+        else
+            error = "Invalid username or password.";
+    }
+}
